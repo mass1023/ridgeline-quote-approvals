@@ -5,6 +5,9 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Ridgeline.Api.Persistence;
+using Ridgeline.Core.Approvals;
+using Ridgeline.Core.Processing;
 using Ridgeline.Core.Stock;
 
 namespace Ridgeline.Tests;
@@ -127,6 +130,33 @@ public sealed class ApiTests : IDisposable
         Assert.Equal(7, responses.Count(r => r.StatusCode == HttpStatusCode.Conflict));
         var audit = await GetJson($"/quotes/{SpecialistOnly}/audit");
         Assert.Single(audit.EnumerateArray(), a => a.GetProperty("action").GetString() == "approved");
+    }
+
+    [Fact]
+    public async Task Duplicate_is_stored_without_an_approval_step()
+    {
+        await ProcessDrafts();
+
+        Assert.Equal("duplicate", await StatusOf("DQ-24110"));
+        Assert.Equal(HttpStatusCode.Conflict, (await Approve("DQ-24110", "S01")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Duplicate_of_a_quote_stored_earlier_is_detected()
+    {
+        // Same RFQ and lines as DQ-24101, but no longer in the drafts file.
+        var hash = LinesHash.Compute(
+            [TestData.Line(1, "RL104165", 30), TestData.Line(2, "RL134671", 8), TestData.Line(3, "RL159429", 2)]);
+        _factory.Services.GetRequiredService<QuoteRepository>().AddNew(
+            [new Quote("DQ-1", "RFQ-1009", "C1002", QuoteStatus.Approved, 435.23m, 8m, null, [], null, hash, TestData.Now.AddHours(-12), 1)],
+            "S01",
+            TestData.Now);
+
+        await ProcessDrafts();
+
+        var quote = await GetJson($"/quotes/{SpecialistOnly}");
+        Assert.Equal("duplicate", quote.GetProperty("status").GetString());
+        Assert.Equal("DQ-1", quote.GetProperty("duplicate_of").GetString());
     }
 
     [Fact]

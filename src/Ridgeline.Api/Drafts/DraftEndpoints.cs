@@ -25,7 +25,10 @@ public static class DraftEndpoints
         CancellationToken cancellationToken)
     {
         var drafts = await DraftQuotesFile.LoadAsync(paths.Drafts, cancellationToken);
-        var results = await processor.ProcessAsync(drafts, cancellationToken);
+        var alreadyReceived = repository.List(status: null)
+            .Select(quote => new ReceivedDraft(quote.DraftId, quote.RfqId, quote.LinesHash, quote.ReceivedAt))
+            .ToList();
+        var results = await processor.ProcessAsync(drafts, alreadyReceived, cancellationToken);
 
         var created = repository.AddNew(
             drafts.Zip(results, ToQuote).ToList(), context.GetCurrentUser().ApproverId, clock.GetUtcNow());

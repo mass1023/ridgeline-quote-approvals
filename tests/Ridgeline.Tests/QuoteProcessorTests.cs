@@ -28,6 +28,21 @@ public class QuoteProcessorTests
     }
 
     [Fact]
+    public async Task Duplicate_keeps_its_figures_but_has_no_approver_and_no_flags()
+    {
+        var original = new ReceivedDraft(
+            "DQ-0", "RFQ-1", LinesHash.Compute([Line(1, "A"), Line(2, "B")]), Now.AddHours(-1));
+
+        var result = Assert.Single(await Process(new StockResult.Unavailable(), [original]));
+
+        Assert.Equal(RoutingStatus.Duplicate, result.Status);
+        Assert.Equal("DQ-0", result.DuplicateOf);
+        Assert.Equal(28m, result.NetTotal);
+        Assert.Null(result.ApproverId);
+        Assert.Empty(result.Flags);
+    }
+
+    [Fact]
     public void Lines_hash_ignores_line_order_but_not_quantity()
     {
         var original = LinesHash.Compute([Line(1, "A", 2), Line(2, "B", 3)]);
@@ -36,7 +51,8 @@ public class QuoteProcessorTests
         Assert.NotEqual(original, LinesHash.Compute([Line(1, "A", 3), Line(2, "B", 2)]));
     }
 
-    private static Task<IReadOnlyList<RoutingResult>> Process(StockResult stock)
+    private static Task<IReadOnlyList<RoutingResult>> Process(
+        StockResult stock, IReadOnlyCollection<ReceivedDraft>? alreadyReceived = null)
     {
         var reporting = new FakeReportingData
         {
@@ -46,7 +62,7 @@ public class QuoteProcessorTests
         };
 
         return new QuoteProcessor(reporting, new StubStock(stock), Clock, Rules)
-            .ProcessAsync([Draft(0m, Line(1, "A"), Line(2, "B", confidence: 0.5m))]);
+            .ProcessAsync([Draft(0m, Line(1, "A"), Line(2, "B", confidence: 0.5m))], alreadyReceived ?? []);
     }
 
     private sealed class StubStock(StockResult result) : IStockService
