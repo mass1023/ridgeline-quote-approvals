@@ -48,5 +48,6 @@ public sealed class QuotePricer(IReportingData reporting, ApprovalRules rules, T
         return new PricedQuote(Round(net), Round(effectiveDiscountPct), flags);
     }
 
-    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero);
+    // Adding 0.00 keeps two decimals in the output: 30.00 instead of 30.0.
+    private static decimal Round(decimal value) => Math.Round(value, 2, MidpointRounding.AwayFromZero) + 0.00m;
 }

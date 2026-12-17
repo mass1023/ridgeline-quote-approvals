@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Polly.Timeout;
+using Ridgeline.Api.Infrastructure;
 using Ridgeline.Core.Stock;
 
 namespace Ridgeline.Api.Stock;
@@ -11,13 +12,6 @@ namespace Ridgeline.Api.Stock;
 public sealed class StockApiClient(HttpClient http, ILogger<StockApiClient> logger) : IStockService
 {
     private const int MaxPartsPerRequest = 50;
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-    };
 
     public async Task<StockResult> GetStockAsync(
         IReadOnlyCollection<string> partNumbers, CancellationToken cancellationToken = default)
@@ -46,7 +40,7 @@ public sealed class StockApiClient(HttpClient http, ILogger<StockApiClient> logg
         try
         {
             return await http.GetFromJsonAsync<StockBatchResponse>(
-                    $"v1/stock?part_numbers={query}", JsonOptions, cancellationToken)
+                    $"v1/stock?part_numbers={query}", JsonDefaults.SnakeCase, cancellationToken)
                 ?? throw new JsonException("The stock API returned null.");
         }
         catch (Exception ex) when (

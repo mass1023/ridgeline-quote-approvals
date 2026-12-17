@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Ridgeline.Api.Infrastructure;
 using Ridgeline.Api.Rules;
 using Ridgeline.Core.Rules;
 
@@ -27,6 +28,10 @@ public class ApprovalRulesFileTests
                 },
             },
             ApprovalRulesFile.Load(ApprovalRulesFile.DefaultPath));
+
+    [Fact]
+    public void Rules_are_read_from_the_repo_root() =>
+        Assert.Equal(RepoPaths.Resolve("rules/approval-rules.json"), ApprovalRulesFile.DefaultPath);
 
     [Theory]
     [InlineData("\"managerMaxDiscountPct\"", "\"managerMaxDiscount\"")] // misspelled, so also missing
