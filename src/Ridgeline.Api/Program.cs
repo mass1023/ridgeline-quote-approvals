@@ -2,8 +2,10 @@ using System.Globalization;
 using Ridgeline.Api.Infrastructure;
 using Ridgeline.Api.Reporting;
 using Ridgeline.Api.Rules;
+using Ridgeline.Api.Stock;
 using Ridgeline.Core.Reporting;
 using Ridgeline.Core.Rules;
+using Ridgeline.Core.Stock;
 
 // Find appsettings.json next to the app, not in whatever folder it was started from.
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
@@ -29,11 +31,14 @@ builder.Services.AddSingleton<IReportingData>(services =>
         string.IsNullOrWhiteSpace(folder) ? "data/reporting_db" : folder));
 });
 
+builder.Services.AddStockApiClient();
+
 var app = builder.Build();
 
 // Load these now so that bad settings or data stop startup instead of failing the first request.
 var clock = app.Services.GetRequiredService<TimeProvider>();
 app.Services.GetRequiredService<ApprovalRules>();
+app.Services.GetRequiredService<IStockService>(); // only checks STOCK_API_URL; makes no request
 var reporting = app.Services.GetRequiredService<IReportingData>();
 
 app.Logger.LogInformation(
