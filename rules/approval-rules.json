@@ -1,0 +1,15 @@
+{
+  "specialistOnlyMaxDiscountPct": 15,
+  "managerMaxDiscountPct": 25,
+  "largeQuoteThresholdUsd": 25000,
+  "discountBasis": "list",
+  "minExtractionConfidence": 0.85,
+  "maxStockAgeHours": 24,
+  "maxReportingAgeHours": 36,
+  "duplicateWindowHours": 24,
+  "roles": {
+    "quoteSpecialist": "quote_specialist",
+    "regionalManager": "regional_manager",
+    "vpSales": "vp_sales"
+  }
+}

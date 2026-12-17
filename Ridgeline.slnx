@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ridgeline.Api/Ridgeline.Api.csproj" />
+    <Project Path="src/Ridgeline.Core/Ridgeline.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ridgeline.Tests/Ridgeline.Tests.csproj" />
+  </Folder>
+</Solution>
